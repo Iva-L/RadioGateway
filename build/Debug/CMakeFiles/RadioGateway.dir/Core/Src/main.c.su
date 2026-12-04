@@ -1,4 +1,0 @@
-/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/main.c:68:13:radio_init_failed	8	static
-/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/main.c:83:5:main	528	static
-/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/main.c:157:6:SystemClock_Config	88	static
-/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/main.c:207:6:Error_Handler	4	static
