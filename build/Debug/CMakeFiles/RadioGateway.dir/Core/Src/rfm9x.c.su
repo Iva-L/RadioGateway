@@ -1,0 +1,10 @@
+/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/rfm9x.c:83:13:cs_low	8	static
+/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/rfm9x.c:87:13:cs_high	8	static
+/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/rfm9x.c:91:16:read_register	32	static
+/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/rfm9x.c:100:13:write_register	32	static
+/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/rfm9x.c:108:13:read_fifo_burst	32	static
+/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/rfm9x.c:120:13:write_fifo_burst	32	static
+/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/rfm9x.c:132:13:reset_pulse	8	static
+/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/rfm9x.c:142:6:rfm9x_init	8	static
+/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/rfm9x.c:176:6:rfm9x_poll_rx	24	static
+/home/ivanlara/JPL_Internship/RadioGateway/RadioGateway/Core/Src/rfm9x.c:205:6:rfm9x_transmit	24	static

@@ -1,0 +1,27 @@
+# ninja log v7
+3	29	1796322106827748076	CMakeFiles/RadioGateway.dir/startup_stm32f401xe.s.obj	4c08d35601c097ef
+3	78	1796322106827212378	CMakeFiles/RadioGateway.dir/Core/Src/sysmem.c.obj	e9b50e0d89d2d4c9
+10	98	1796322106835013480	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ramfunc.c.obj	a2f315c91d4147a6
+3	133	1796322106828005367	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Core/Src/system_stm32f4xx.c.obj	3d7931224fb69aa9
+2	140	1796322106826785985	CMakeFiles/RadioGateway.dir/Core/Src/stm32f4xx_it.c.obj	cc04b29838e82025
+1	147	1796322106822015946	CMakeFiles/RadioGateway.dir/Core/Src/main.c.obj	8772b58984d7309d
+1	147	1796322106825911747	CMakeFiles/RadioGateway.dir/Core/Src/gpio.c.obj	593c5d34702831c7
+2	149	1796322106826219330	CMakeFiles/RadioGateway.dir/Core/Src/spi.c.obj	27f744552b16a692
+12	150	1796322106836799021	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr_ex.c.obj	3ce0edbfde31da38
+2	153	1796322106826951895	CMakeFiles/RadioGateway.dir/Core/Src/stm32f4xx_hal_msp.c.obj	a6201514647cff25
+2	163	1796322106826554908	CMakeFiles/RadioGateway.dir/Core/Src/usart.c.obj	58db97ccbfe876c2
+24	177	1796322106842015972	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_cortex.c.obj	24e014b4b5ffb3fe
+3	182	1796322106827378756	CMakeFiles/RadioGateway.dir/Core/Src/syscalls.c.obj	24a5973dd6cc406e
+9	182	1796322106833810358	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash.c.obj	aaddf2e7dc031ea0
+9	182	1796322106833490460	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc_ex.c.obj	2ed66ba49b908c74
+10	182	1796322106834289893	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ex.c.obj	8f066f0a9e2fcc85
+29	196	1796322106853149789	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c.obj	4593d4ba69ef5d7d
+12	205	1796322106836097639	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr.c.obj	266a0096be66d7f8
+11	208	1796322106835696153	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma_ex.c.obj	f44bbfbfd016df2a
+11	214	1796322106835183751	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_gpio.c.obj	fce0583a9cfedc4e
+78	222	1796322106895658271	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_exti.c.obj	2fa9398540eb9303
+8	226	1796322106832193964	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc.c.obj	c6ae4a5728c68f77
+11	265	1796322106835848305	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma.c.obj	9486ed912b83f82
+7	395	1796322106830743554	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_spi.c.obj	af797f848b8ac698
+98	422	1796322106918016070	cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir/__/__/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_uart.c.obj	ce40bf02d43d735d
+422	509	1796322107245821744	RadioGateway.elf	812060b955e6d0c4
