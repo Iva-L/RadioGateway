@@ -1,4 +1,4 @@
 # Ignore build artifacts and VSCode settings
-build/
-.vscode/
-.settings/
+/build/
+/.vscode/
+/.settings/
