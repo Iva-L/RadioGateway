@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "dma.h"
 #include "spi.h"
 #include "usart.h"
 #include "gpio.h"
@@ -35,10 +36,19 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-/* Uplink idle-gap flush: a quiet gap this long on the VCP UART is treated as
- * a TC frame boundary (fprime-gds/the ComDriver write one frame per syscall
- * in practice), so the bridge needs no CCSDS/F' awareness to find it. */
-#define UPLINK_IDLE_FLUSH_MS 10U
+/* Minimum gap between consecutive gateway transmits. The SX1276 is
+ * half-duplex: RadioReference can't receive while it's busy sending its own
+ * downlink telemetry (Rfm9XManagerCfg.fpp's TX_TX_HOLDOFF_MS enforces a
+ * 500 ms quiet time between its own transmits), so commands fired back-to-
+ * back in a burst statistically collide with one of those windows and are
+ * physically missed -- confirmed via live register inspection (RxDone never
+ * fires for the colliding packets; not a CRC/corruption failure). This
+ * can't be fixed by polling faster or adding a DIO0 interrupt, since the
+ * receiver front-end isn't listening during TX regardless of how fast the
+ * MCU notices. Spacing gateway sends to match the flight side's own
+ * holdoff cadence reduces (does not eliminate) the odds of landing inside
+ * one of those windows. */
+#define UPLINK_MIN_GAP_MS 600U
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -49,7 +59,23 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+/* Uplink SPSC ring of fixed-size frame slots. HAL_UARTEx_RxEventCallback()
+ * (idle-line DMA event -- a quiet gap on the wire marks a TC frame boundary
+ * without this bridge needing CCSDS/F' awareness) fills a slot and re-arms
+ * DMA into the next one immediately, from the ISR itself. This is required
+ * because rfm9x_transmit() in main()'s loop blocks for the LoRa airtime
+ * (tens of ms) -- long enough for GDS to send several more commands in that
+ * window. A single-slot mailbox (the previous approach) let a later ISR
+ * overwrite an earlier one before main() drained it, silently losing whole
+ * commands; this ring lets the ISR keep accepting frames regardless of how
+ * long main() is blocked, bounded only by UPLINK_QUEUE_DEPTH. */
+#define UPLINK_QUEUE_DEPTH 8U
+static uint8_t s_uplinkQueue[UPLINK_QUEUE_DEPTH][RFM9X_MAX_PAYLOAD_LEN];
+static volatile uint16_t s_uplinkLen[UPLINK_QUEUE_DEPTH];
+static volatile uint8_t s_uplinkHead = 0; /* next slot the ISR will fill */
+static volatile uint8_t s_uplinkTail = 0; /* next slot main() will drain */
+/* Tick of the last gateway-initiated transmit; see UPLINK_MIN_GAP_MS. */
+static uint32_t s_lastUplinkTxTick = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -72,6 +98,30 @@ static void radio_init_failed(void) {
         HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
         HAL_Delay(100);
     }
+}
+
+/* Idle-line DMA RX event (see s_uplinkQueue) -- overrides the HAL's weak
+ * default, which does nothing. Re-arms DMA into the next ring slot
+ * immediately so reception never stalls on main()'s blocking transmit.
+ * s_uplinkHead is ISR-owned, s_uplinkTail is main()-owned -- neither side
+ * writes the other's index, so no critical section is needed despite
+ * main() holding a long blocking call (rfm9x_transmit) while this fires.
+ * If the ring is full (main() can't keep up with the burst), the newest
+ * frame is dropped (re-received into the same slot, overwriting it) rather
+ * than disturbing a tail main() may already be mid-transmit on. */
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size) {
+    if (huart->Instance != USART2) {
+        return;
+    }
+    uint8_t head = s_uplinkHead;
+    uint8_t nextHead = (uint8_t)((head + 1U) % UPLINK_QUEUE_DEPTH);
+    if (nextHead == s_uplinkTail) {
+        HAL_UARTEx_ReceiveToIdle_DMA(huart, s_uplinkQueue[head], RFM9X_MAX_PAYLOAD_LEN);
+        return;
+    }
+    s_uplinkLen[head] = Size;
+    s_uplinkHead = nextHead;
+    HAL_UARTEx_ReceiveToIdle_DMA(huart, s_uplinkQueue[nextHead], RFM9X_MAX_PAYLOAD_LEN);
 }
 
 /* USER CODE END 0 */
@@ -105,6 +155,7 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_USART2_UART_Init();
   MX_SPI2_Init();
   /* USER CODE BEGIN 2 */
@@ -112,9 +163,10 @@ int main(void)
     radio_init_failed();
   }
 
-  uint8_t uplink_buf[RFM9X_MAX_PAYLOAD_LEN];
-  uint8_t uplink_len = 0;
-  uint32_t last_rx_tick = HAL_GetTick();
+  HAL_UARTEx_ReceiveToIdle_DMA(&huart2, s_uplinkQueue[0], RFM9X_MAX_PAYLOAD_LEN);
+  /* DMA writes straight into s_uplinkQueue; this project isn't
+   * cache-coherent DMA-safe memory aware (STM32F4, no D-cache), so no
+   * invalidate needed. */
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -133,18 +185,21 @@ int main(void)
       HAL_UART_Transmit(&huart2, rxbuf, rxlen, 100);
     }
 
-    /* Uplink: VCP -> RF, buffered by idle-gap (see UPLINK_IDLE_FLUSH_MS). */
-    if (__HAL_UART_GET_FLAG(&huart2, UART_FLAG_RXNE)) {
-      if (uplink_len < sizeof(uplink_buf)) {
-        uplink_buf[uplink_len++] = (uint8_t)(huart2.Instance->DR & 0xFF);
-      }
-      last_rx_tick = HAL_GetTick();
-    }
-    if ((uplink_len > 0) &&
-        (((HAL_GetTick() - last_rx_tick) >= UPLINK_IDLE_FLUSH_MS) || (uplink_len == sizeof(uplink_buf)))) {
+    /* Uplink: VCP -> RF. Drain the ring the ISR fills (see s_uplinkQueue) --
+     * DMA re-arming already happened inside the ISR, so this is safe to
+     * leave stuck in the blocking rfm9x_transmit() below for as long as the
+     * LoRa airtime takes; further commands just keep queuing. Gated by
+     * UPLINK_MIN_GAP_MS (see its definition) so a burst of queued commands
+     * doesn't fire at the radio faster than the flight side's own transmit
+     * cadence -- it's half-duplex, so commands sent while it's mid-TX on
+     * its own downlink are physically missed regardless of queueing. */
+    if ((s_uplinkTail != s_uplinkHead) && ((HAL_GetTick() - s_lastUplinkTxTick) >= UPLINK_MIN_GAP_MS)) {
+      uint8_t tail = s_uplinkTail;
+      uint16_t uplink_len = s_uplinkLen[tail];
       HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
-      rfm9x_transmit(uplink_buf, uplink_len);
-      uplink_len = 0;
+      rfm9x_transmit(s_uplinkQueue[tail], (uint8_t)uplink_len);
+      s_lastUplinkTxTick = HAL_GetTick();
+      s_uplinkTail = (uint8_t)((tail + 1U) % UPLINK_QUEUE_DEPTH);
     }
   }
   /* USER CODE END 3 */
